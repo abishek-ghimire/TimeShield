@@ -35,11 +35,17 @@ class BackgroundService {
         // sleepBlockingState removed
 
         // Track the daily one-minute pause allowance.
-                this.shortPauseUsage = {
+        this.shortPauseUsage = {
             count: 0,
             lastResetDate: new Date().toDateString()
         };
         this.shortPauseRequestLock = Promise.resolve();
+        this.pauseBlockUsage = {
+            fiveMinuteCount: 0,
+            tenMinuteCount: 0,
+            lastResetDate: new Date().toDateString()
+        };
+        this.pauseBlockRequestLock = Promise.resolve();
         this.adBlockEnabled = false; // Default to disabled to avoid altering site layout
         this.preActivationWarningCache = {};
         this.activeTabInjectionPromises = new Map();
@@ -542,6 +548,7 @@ class BackgroundService {
             this.shortPauseUsage = shortPauseResult.shortPauseUsage;
         }
         await this.checkShortPauseReset();
+        await this.checkPauseBlockReset();
 
         const preActivationResult = await chrome.storage.local.get(['preActivationWarningCache']);
         this.preActivationWarningCache = preActivationResult.preActivationWarningCache || {};
@@ -568,6 +575,60 @@ class BackgroundService {
             await chrome.storage.local.set({ shortPauseUsage: this.shortPauseUsage });
         }
     }
+
+    getPauseBlockLimit(durationMs) {
+        if (durationMs === 5 * 60 * 1000) return { countKey: 'fiveMinuteCount', limit: 2 };
+        if (durationMs === 10 * 60 * 1000) return { countKey: 'tenMinuteCount', limit: 1 };
+        return null;
+    }
+
+    async checkPauseBlockReset() {
+        const today = new Date().toDateString();
+        const stored = await chrome.storage.local.get(['pauseBlockUsage']);
+        const usage = stored.pauseBlockUsage || {};
+        if (usage.lastResetDate !== today) {
+            this.pauseBlockUsage = {
+                fiveMinuteCount: 0,
+                tenMinuteCount: 0,
+                lastResetDate: today
+            };
+            await chrome.storage.local.set({ pauseBlockUsage: this.pauseBlockUsage });
+            return;
+        }
+        this.pauseBlockUsage = {
+            fiveMinuteCount: Math.max(0, Number(usage.fiveMinuteCount) || 0),
+            tenMinuteCount: Math.max(0, Number(usage.tenMinuteCount) || 0),
+            lastResetDate: usage.lastResetDate || today
+        };
+    }
+
+    async isPauseBlockAvailable(durationMs) {
+        const allowance = this.getPauseBlockLimit(durationMs);
+        if (!allowance) return true;
+        await this.checkPauseBlockReset();
+        return this.pauseBlockUsage[allowance.countKey] < allowance.limit;
+    }
+
+    async tryDailyPauseBlock(durationMs) {
+        const previousRequest = this.pauseBlockRequestLock;
+        let releaseRequest;
+        this.pauseBlockRequestLock = new Promise((resolve) => {
+            releaseRequest = resolve;
+        });
+        await previousRequest;
+        try {
+            const allowance = this.getPauseBlockLimit(durationMs);
+            if (!allowance || !(await this.isPauseBlockAvailable(durationMs))) return null;
+            const paused = await this.pauseBlocking(durationMs);
+            if (!paused) return false;
+            this.pauseBlockUsage[allowance.countKey]++;
+            await chrome.storage.local.set({ pauseBlockUsage: this.pauseBlockUsage });
+            return true;
+        } finally {
+            releaseRequest();
+        }
+    }
+
     async tryFreeNuclearOneMinutePause() {
         const previousRequest = this.nuclearPauseRequestLock || Promise.resolve();
         let releaseRequest;
@@ -1125,6 +1186,11 @@ class BackgroundService {
                     sendResponse({ success: false, error: `Choose one of these pause durations: ${choices}.` });
                     break;
                 }
+                const hasDailyPauseLimit = this.getPauseBlockLimit(durationMs) !== null;
+                if (hasDailyPauseLimit && !(await this.isPauseBlockAvailable(durationMs))) {
+                    sendResponse({ success: false, error: 'You have already used this pause block for today. Try again tomorrow.' });
+                    break;
+                }
 
                 // The first two general one-minute pauses are immediate. Later
                 // one-minute pauses and all longer pauses require the UI delay.
@@ -1165,9 +1231,13 @@ class BackgroundService {
                     break;
                 }
 
-                const paused = await this.pauseBlocking(durationMs);
+                const paused = hasDailyPauseLimit
+                    ? await this.tryDailyPauseBlock(durationMs)
+                    : await this.pauseBlocking(durationMs);
                 if (paused) {
                     sendResponse({ success: true });
+                } else if (hasDailyPauseLimit && paused === null) {
+                    sendResponse({ success: false, error: 'You have already used this pause block for today. Try again tomorrow.' });
                 } else {
                     sendResponse({ success: false, error: 'Unable to pause protection' });
                 }
@@ -1825,14 +1895,14 @@ class BackgroundService {
 
         // Check time limits
         if (timeLimitsEnabled) {
-            const limit = timeLimits.find(l => l.site === hostname);
+            const limit = timeLimits.find(l => l.site === hostname.toLowerCase());
             if (limit) {
                 return true;
             }
         }
         
         // Check global limit
-        if (globalLimit.enabled && globalLimit.domains.includes(hostname)) {
+        if (globalLimit.enabled && globalLimit.domains.includes(hostname.toLowerCase())) {
             return true;
         }
         
@@ -2760,6 +2830,7 @@ class BackgroundService {
             todos: [],
             gracePauses: { count: 0, lastResetDate: today },
             shortPauseUsage: { count: 0, lastResetDate: today },
+            pauseBlockUsage: { fiveMinuteCount: 0, tenMinuteCount: 0, lastResetDate: today },
             clockVisible: false,
             clockPos: { x: 0, y: 20, w: 280, h: 160 },
             clockMinimized: false,
@@ -2796,6 +2867,7 @@ class BackgroundService {
         this.timerState = { isRunning: false, startTime: null, duration: 0, type: null };
         this.focusState = { isActive: false, startTime: null, duration: 0, focusBlockedSites: [] };
         this.shortPauseUsage = { count: 0, lastResetDate: new Date().toDateString() };
+        this.pauseBlockUsage = { fiveMinuteCount: 0, tenMinuteCount: 0, lastResetDate: new Date().toDateString() };
         this.gracePauses = { count: 0, lastResetDate: new Date().toDateString() };
         this.adBlockEnabled = false;
         this.adsBlocked = 0;
@@ -2840,11 +2912,6 @@ class BackgroundService {
             }
         }
     }
-
-
-
-
-
 }
 
 new BackgroundService();

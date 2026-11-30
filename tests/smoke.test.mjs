@@ -877,6 +877,17 @@ test('One-minute general pauses get two daily free uses before verification', as
     assert.doesNotMatch(helper, /textarea|challenge|motivation/i);
 });
 
+test('Usage-limit pause blocks have separate daily allowances', async () => {
+    const worker = await read('background/service-worker.js');
+    assert.match(worker, /pauseBlockUsage: \{ fiveMinuteCount: 0, tenMinuteCount: 0, lastResetDate: today \}/);
+    assert.match(worker, /durationMs === 5 \* 60 \* 1000/);
+    assert.match(worker, /durationMs === 10 \* 60 \* 1000/);
+    assert.match(worker, /fiveMinuteCount', limit: 2/);
+    assert.match(worker, /tenMinuteCount', limit: 1/);
+    assert.match(worker, /already used this pause block for today/);
+    assert.match(worker, /tryDailyPauseBlock\(durationMs\)/);
+});
+
 
 test('README provides a collapsed gallery for every repository screenshot', async () => {
     const readme = await read('README.md');

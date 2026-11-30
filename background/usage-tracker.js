@@ -107,7 +107,7 @@ class UsageTracker {
                 const url = new URL(tab.url);
                 // Track http, https, and file protocols
                 if (url.protocol.startsWith('http') || url.protocol === 'file:') {
-                    const domain = url.protocol === 'file:' ? `file://${url.pathname.split('/').pop()}` : url.hostname.replace('www.', '');
+                    const domain = url.protocol === 'file:' ? `file://${url.pathname.split('/').pop()}` : url.hostname.replace('www.', '').toLowerCase();
                     this.startTracking(domain, tabId);
                 } else if (url.protocol === 'chrome-extension:' && url.searchParams.get('src')) {
                     // Chrome PDF viewer often uses chrome-extension://.../?src=<original-pdf-url>
@@ -116,7 +116,7 @@ class UsageTracker {
                         const srcUrl = new URL(src);
                         const derived = srcUrl.protocol === 'file:'
                             ? `file://${srcUrl.pathname.split('/').pop()}`
-                            : `${srcUrl.hostname.replace('www.', '')}${srcUrl.pathname.toLowerCase().endsWith('.pdf') ? ' (pdf)' : ''}`;
+                            : `${srcUrl.hostname.replace('www.', '').toLowerCase()}${srcUrl.pathname.toLowerCase().endsWith('.pdf') ? ' (pdf)' : ''}`;
                         this.startTracking(derived, tabId);
                     } catch (e) {
                         this.stopTracking();
@@ -205,6 +205,11 @@ class UsageTracker {
                             this.injectionPromises.delete(tab.id);
                         }
                     });
+     
+                    
+
+                    
+                    
                     this.injectionPromises.set(tab.id, injectionPromise);
                 }
                 await injectionPromise;
@@ -358,7 +363,7 @@ class UsageTracker {
         }
 
         // 2. Check global shared limit
-        if (!shouldBlock && globalLimit.enabled && globalLimit.domains.includes(domain)) {
+        if (!shouldBlock && globalLimit.enabled && globalLimit.domains.includes(domain.toLowerCase())) {
             let totalGlobalSeconds = 0;
             globalLimit.domains.forEach(d => {
                 if (data[today][d]) {

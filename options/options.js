@@ -1205,7 +1205,7 @@ class OptionsManager {
     }
 
     addTimeLimit() {
-        const site = document.getElementById('limitSite').value.trim();
+        const site = document.getElementById('limitSite').value.trim().toLowerCase();
         const minutes = parseInt(document.getElementById('limitMinutes').value);
 
         if (site && Number.isFinite(minutes) && minutes >= 0) {
