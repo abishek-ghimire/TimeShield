@@ -226,6 +226,13 @@ test('Focus Mode starts immediately after a save-work warning', async () => {
     assert.match(worker, /await this\.activateFocusMode\(durationSeconds, cleanSites\);/);
 });
 
+test('Popup surfaces actionable Focus Mode setup errors', async () => {
+    const worker = await read('background/service-worker.js');
+    const popup = await read('popup/popup.js');
+    assert.match(worker, /Add at least one site in Settings before starting Focus Mode\./);
+    assert.match(popup, /this\.showToast\(error\?\.message \|\| 'Action failed\. Please try again\.'\)/);
+});
+
 test('Focus pause, current-site capture, and synchronized clock behavior stay wired', async () => {
     const worker = await read('background/service-worker.js');
     const popup = await read('popup/popup.js');
@@ -324,6 +331,13 @@ test('Clock geometry is broadcast and applied across open sites', async () => {
     assert.match(worker, /action: 'applyClockGeometry'/);
     assert.match(popupCss, /Final compact-popup visual refinement/);
     assert.match(popupCss, /min-height:\s*38px/);
+});
+
+test('Floating clock controls avoid inline handlers blocked by site CSP', async () => {
+    const blocker = await read('content/blocker.js');
+    assert.doesNotMatch(blocker, /\son(?:mouseover|mouseout)=/i);
+    assert.match(blocker, /#ts-minimize-btn:hover/);
+    assert.match(blocker, /#ts-close-btn:hover/);
 });
 
 test('Save Settings shows one success notification per save', async () => {
@@ -724,6 +738,7 @@ test('Packaged Focus rules cannot automatically block social sites', async () =>
     const worker = await read('background/service-worker.js');
     assert.match(worker, /disablePackagedFocusRuleset/);
     assert.match(worker, /disableRulesetIds:\s*\['focus-rules'\]/);
+    assert.match(worker, /unknown ruleset\|invalid ruleset id/i);
 });
 
 

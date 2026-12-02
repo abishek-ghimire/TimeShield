@@ -163,6 +163,8 @@ class ContentBlocker {
             :host { all: initial; }
             #ts-clock-widget, #ts-clock-widget * { box-sizing: border-box; }
             #ts-clock-widget button { font: inherit; }
+            #ts-minimize-btn:hover { background: rgba(255,255,255,0.05) !important; color: #f59e0b !important; }
+            #ts-close-btn:hover { background: rgba(244,63,94,0.1) !important; color: #f43f5e !important; }
         `;
         shadowRoot.appendChild(shadowStyle);
 
@@ -207,10 +209,10 @@ class ContentBlocker {
                 <span style="font-size:14px;">⏰</span> TimeShield
             </span>
             <div style="display:flex;gap:8px;align-items:center;">
-                <button id="ts-minimize-btn" title="Minimize/Expand" style="background:none;border:none;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#94a3b8;transition:color 0.2s;height:24px;width:24px;border-radius:4px;" onmouseover="this.style.background='rgba(255,255,255,0.05)';this.style.color='#f59e0b'" onmouseout="this.style.background='none';this.style.color='#94a3b8'">
+                <button id="ts-minimize-btn" title="Minimize/Expand" style="background:none;border:none;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#94a3b8;transition:color 0.2s;height:24px;width:24px;border-radius:4px;">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 </button>
-                <button id="ts-close-btn" title="Close clock" style="background:none;border:none;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#94a3b8;transition:all 0.2s;height:24px;width:24px;border-radius:4px;" onmouseover="this.style.background='rgba(244,63,94,0.1)';this.style.color='#f43f5e'" onmouseout="this.style.background='none';this.style.color='#94a3b8'">
+                <button id="ts-close-btn" title="Close clock" style="background:none;border:none;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#94a3b8;transition:all 0.2s;height:24px;width:24px;border-radius:4px;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>

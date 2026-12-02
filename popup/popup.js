@@ -73,7 +73,7 @@ class PopupController {
                     await fn(event);
                 } catch (error) {
                     console.error(`Popup action failed: ${id}`, error);
-                    this.showToast('Action failed. Please try again.');
+                    this.showToast(error?.message || 'Action failed. Please try again.');
                 } finally {
                     el.disabled = false;
                 }

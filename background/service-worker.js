@@ -102,7 +102,7 @@ class BackgroundService {
                 disableRulesetIds: ['focus-rules']
             });
         } catch (error) {
-            if (!/not found|does not exist|unknown ruleset/i.test(String(error?.message || error))) {
+            if (!/not found|does not exist|unknown ruleset|invalid ruleset id/i.test(String(error?.message || error))) {
                 console.warn('TimeShield: packaged Focus ruleset cleanup failed', error);
             }
         }
@@ -786,6 +786,9 @@ class BackgroundService {
 
             case 'usageRetentionCleanup':
                 await this.cleanupUsageHistory();
+                break;
+
+            case 'timeShieldUsageTick':
                 break;
 
             case 'scheduledBlockingCheck':
