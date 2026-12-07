@@ -27,6 +27,8 @@ class UsageTracker {
         });
         chrome.alarms.create(this.usageAlarmName, { periodInMinutes: 0.5 });
 
+        await this.restoreExpiredLimitBlocks();
+
         // Listeners for tab changes
         chrome.tabs.onActivated.addListener(activeInfo => {
             this.handleTabChange(activeInfo.tabId);
@@ -81,6 +83,7 @@ class UsageTracker {
     }
 
     async handleUsageAlarm() {
+        await this.restoreExpiredLimitBlocks();
         if (!this.activeDomain) {
             await this.restoreCurrentTab();
         }
@@ -92,6 +95,28 @@ class UsageTracker {
 
         this.lastCheckpointAt += elapsedSeconds * 1000;
         await this.incrementUsage(domain, { seconds: elapsedSeconds, countOpen: false });
+    }
+
+    async restoreExpiredLimitBlocks() {
+        const blockPageUrl = chrome.runtime.getURL('floating/limit-block.html');
+        const today = new Date().toDateString();
+        const tabs = await chrome.tabs.query({});
+
+        for (const tab of tabs) {
+            if (!tab.id || !tab.url || !tab.url.startsWith(blockPageUrl)) continue;
+
+            const blockUrl = new URL(tab.url);
+            if (blockUrl.searchParams.get('day') === today) continue;
+
+            const originalUrl = blockUrl.searchParams.get('orig');
+            if (originalUrl) {
+                try {
+                    await chrome.tabs.update(tab.id, { url: originalUrl });
+                } catch (error) {
+                    console.warn('Unable to restore an expired time-limit tab:', error);
+                }
+            }
+        }
     }
 
     handleTabChange(tabId) {
@@ -421,8 +446,12 @@ class UsageTracker {
             // Time's up! Redirect to active tab.
             chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
                 if (tabs && tabs[0] && !tabs[0].url.includes('limit-block.html')) {
+                    const blockUrl = new URL(chrome.runtime.getURL('floating/limit-block.html'));
+                    blockUrl.searchParams.set('site', domain);
+                    blockUrl.searchParams.set('orig', tabs[0].url);
+                    blockUrl.searchParams.set('day', today);
                     chrome.tabs.update(tabs[0].id, {
-                        url: chrome.runtime.getURL('floating/limit-block.html?site=' + encodeURIComponent(domain) + '&orig=' + encodeURIComponent(tabs[0].url))
+                        url: blockUrl.toString()
                     });
                 }
             });

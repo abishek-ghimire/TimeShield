@@ -256,8 +256,8 @@ test('Popup is compact, Mission-first, and schedule enforcement requires configu
     const popupCss = await read('popup/popup.css');
     const worker = await read('background/service-worker.js');
 
-    const missionIndex = popupHtml.indexOf('> Mission\n');
-    const adProtectionIndex = popupHtml.indexOf('> Ad Protection\n');
+    const missionIndex = popupHtml.indexOf('</span> Mission');
+    const adProtectionIndex = popupHtml.indexOf('</span> Ad Protection');
     assert.ok(missionIndex >= 0, 'Mission card is present');
     assert.ok(adProtectionIndex >= 0, 'Ad Protection card is present');
     assert.ok(missionIndex < adProtectionIndex, 'Mission precedes Ad Protection');
@@ -669,6 +669,28 @@ test('Screen-time tracking follows tab lifecycle changes without overcounting', 
     assert.match(tracker, /tab\.active !== true/);
     assert.match(tracker, /Number\.isFinite\(Number\(limitObj\.minutes\)\)/);
     assert.match(tracker, /Number\(limitObj\.minutes\) >= 0/);
+});
+
+test('Individual and global limit pages are restored when the daily allowance rolls over', async () => {
+    const tracker = await read('background/usage-tracker.js');
+    assert.match(tracker, /async restoreExpiredLimitBlocks\(\)/);
+    assert.match(tracker, /blockUrl\.searchParams\.get\('day'\) === today/);
+    assert.match(tracker, /blockUrl\.searchParams\.set\('day', today\)/);
+    assert.match(tracker, /await this\.restoreExpiredLimitBlocks\(\)/);
+    assert.match(tracker, /chrome\.tabs\.update\(tab\.id, \{ url: originalUrl \}\)/);
+    assert.match(tracker, /const today = now\.toDateString\(\)/);
+    assert.match(tracker, /if \(totalGlobalSeconds >= globalLimitSeconds\)/);
+});
+
+test('Scheduled and sleep blocks are reevaluated and cleared when their windows end', async () => {
+    const worker = await read('background/service-worker.js');
+    assert.match(worker, /chrome\.alarms\.create\('scheduledBlockingCheck', \{ periodInMinutes: 1 \}\)/);
+    assert.match(worker, /async isScheduledBlockingActive\(\)/);
+    assert.match(worker, /async isSleepBlockingActive\(\)/);
+    assert.match(worker, /if \(scheduledActive\)[\s\S]*?disableScheduledBlocking\(\)/);
+    assert.match(worker, /if \(sleepActive\)[\s\S]*?disableSleepBlocking\(\)/);
+    assert.match(worker, /async disableScheduledBlocking\(\)[\s\S]*?redirectTabsBack\('floating\/schedule-block\.html'\)/);
+    assert.match(worker, /async disableSleepBlocking\(\)[\s\S]*?redirectTabsBack\('floating\/sleep-block\.html'\)/);
 });
 
 
