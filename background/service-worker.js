@@ -1450,14 +1450,18 @@ class BackgroundService {
 
         const now = new Date();
         const currentTime = now.getHours() * 60 + now.getMinutes();
-        const startTime = this.timeToMinutes(scheduled.startTime || '00:00');
-        const endTime = this.timeToMinutes(scheduled.endTime || '23:59');
+        const startTime = this.timeToMinutes(scheduled.startTime || '09:00');
+        const endTime = this.timeToMinutes(scheduled.endTime || '17:00');
         const currentDay = now.getDay();
-        const days = scheduled.days || [];
+        const days = Array.isArray(scheduled.days) ? scheduled.days : [];
+
+        if (days.length > 0 && !days.includes(currentDay)) {
+            return false;
+        }
 
         if (startTime <= endTime) {
             // Normal schedule: e.g. 09:00 - 17:00
-            return currentTime >= startTime && currentTime <= endTime && days.includes(currentDay);
+            return currentTime >= startTime && currentTime <= endTime;
         } else {
             // Overnight schedule: e.g. 22:00 - 02:00
             const isActiveTime = currentTime >= startTime || currentTime <= endTime;
@@ -1465,7 +1469,7 @@ class BackgroundService {
 
             // If it's early morning (before end time), it belongs to the previous day's schedule
             const effectiveDay = currentTime <= endTime ? (currentDay - 1 + 7) % 7 : currentDay;
-            return days.includes(effectiveDay);
+            return days.length === 0 || days.includes(effectiveDay);
         }
     }
 
@@ -1945,7 +1949,27 @@ class BackgroundService {
         console.log('✅ Schedule and Sleep Blocking settings preserved independently.');
     }
     timeToMinutes(timeString) {
-        const [hours, minutes] = timeString.split(':').map(Number);
+        if (!timeString || typeof timeString !== 'string') return 0;
+        const cleaned = timeString.trim().toUpperCase();
+        
+        let hours = 0;
+        let minutes = 0;
+        const isPM = cleaned.includes('PM');
+        const isAM = cleaned.includes('AM');
+        const timePart = cleaned.replace(/(AM|PM)/g, '').trim();
+        const parts = timePart.split(':').map(Number);
+        
+        if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+            hours = parts[0];
+            minutes = parts[1];
+        } else if (parts.length === 1 && !isNaN(parts[0])) {
+            hours = parts[0];
+            minutes = 0;
+        }
+
+        if (isPM && hours < 12) hours += 12;
+        if (isAM && hours === 12) hours = 0;
+
         return hours * 60 + minutes;
     }
 
