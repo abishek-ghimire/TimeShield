@@ -1816,8 +1816,14 @@ class BackgroundService {
             if (!tab.url || tab.url.includes(blockPage)) continue;
 
             const isBlocked = sites.some(site => {
-                const domain = site.replace(/^(?:https?:\/\/)?(?:www\.)?/i, '').split('/')[0];
-                return tab.url.includes(domain);
+                const domain = site.replace(/^(?:https?:\/\/)?(?:www\.)?/i, '').split('/')[0].trim().toLowerCase();
+                try {
+                    const tabUrl = new URL(tab.url);
+                    const tabHostname = tabUrl.hostname.toLowerCase();
+                    return tabHostname === domain || tabHostname.endsWith('.' + domain);
+                } catch (e) {
+                    return tab.url.includes(domain);
+                }
             });
 
             if (isBlocked) {
