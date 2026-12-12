@@ -30,7 +30,7 @@ TimeShield brings everyday focus tools into one extension:
 | Source repository | [github.com/abishek-ghimire/TimeShield](https://github.com/abishek-ghimire/TimeShield) |
 | Issues and feature requests | [Open an issue](https://github.com/abishek-ghimire/TimeShield/issues) |
 | Releases | [View GitHub Releases](https://github.com/abishek-ghimire/TimeShield/releases) |
-| Current manifest version | `2.3.4` |
+| Current manifest version | `2.4.0` |
 
 > **Distribution note:** Latest development changes are maintained on `main` and can be loaded as an unpacked extension. New ZIP/release packages are not created for every change.
 
@@ -178,7 +178,7 @@ Download the latest release from the [GitHub Releases page](https://github.com/a
 
 The current release is:
 
-**[TimeShield-v2.3.4.zip](https://github.com/abishek-ghimire/TimeShield/releases/download/v2.3.4/TimeShield-v2.3.4.zip)**
+**[TimeShield-v2.4.0.zip](https://github.com/abishek-ghimire/TimeShield/releases/download/v2.4.0/TimeShield-v2.4.0.zip)**
 
 ### 2. Extract the ZIP
 
@@ -569,7 +569,7 @@ node --test tests/smoke.test.mjs
 | Pause delay syntax | `node --check floating/pause-delay.js` |
 | Whitespace errors | `git diff --check` |
 
-The current suite contains **57 passing tests** covering protection modes, Nuclear Mode, Screen Time, notifications, popup behavior, settings persistence, and documentation checks.
+The current suite contains **62 passing tests** covering protection modes, Nuclear Mode, Screen Time, notifications, popup behavior, settings persistence, and documentation checks.
 
 ---
 
